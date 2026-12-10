@@ -83,7 +83,7 @@ void Parameters::SetDefaultParameters()
   InitOption(StepPrintMessages, 100000, "-spm", "StepPrintMessages", 1);
   InitOption(StepSavePoint, 1000000, "-ssp", "After how many iterations to save points", 1);
 
-  InitOption(TypeMethod, StandartMethod, "-tm", "HybridMethod or StandartMethod or ManyNumPointMethod", 1);
+  InitOption(TypeMethod, StandartMethod, "-tm", "StandartMethod or IntegerMethod or RSAMethod or RandomForestMethod", 1);
   InitOption(TypeCalculation, OMP, "-tc", "OMP or CUDA", 1);
   InitOption(TypeProcess, SynchronousProcess, "-tp", "TypeProcess", 1);
   InitOption(NumThread, 1, "-nt", "Num OpenMP Thread", 1);
@@ -121,7 +121,13 @@ void Parameters::SetDefaultParameters()
   InitOption(LocalRefineSolution, None, "-doLV", "Enables or disables starting local method after the global one finished", 1);
   InitOption(TypeLocalMethod, HookeJeeves, "-tlm", "Type Local Method, 0-Huck-Jivs, 1 - Qvadric, 2 - Gold", 1);
   InitOption(LocalIteration, 10000, "-lvi", "Number of local method iterations", 1);
-  InitOption(LocalVerificationEpsilon, 0.0001, "-lve", "Local Method Accuracy", 1);
+  InitOption(RandomForestPeriod, 100, "-rfp", "Number of trials before the first random forest search, then the period grows by 1.5 times", 1);
+  InitOption(RandomForestLocalIteration, 40, "-rfli", "Number of local method trials started from random forest candidates", 1);
+  InitOption(RandomForestTreeCount, 10, "-rft", "Number of random forest trees (> 0)", 1);
+  InitOption(RandomForestMaxDepth, 6, "-rfd", "Maximum random forest tree depth (> 0)", 1);
+  InitOption(RandomForestMinSampleCount, 10, "-rfms", "Minimum sample count for splitting a tree node (> 0)", 1);
+  InitOption(RandomForestRegressionAccuracy, 0.01, "-rfra", "Random forest regression accuracy (finite, >= 0)", 1);
+  InitOption(LocalVerificationEpsilon, 0.0001, "-lmE", "Local method Epsilon", 1);
   InitOption(LocalVerificationNumPoint, 1, "-lvnp", "The number of iterations of a large-dimensional problem solver", 1);
 
   InitOption(LocalMix, 0, "-lm", "local mix parameter", 1);

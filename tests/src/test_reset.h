@@ -44,4 +44,10 @@ inline void ResetParametersToMethodDefaults(int dimension)
   parameters.IterPointsSavePath = "";
   parameters.IsPrintSectionPoint = false;
   parameters.MaxIterationsWithoutImprovement = 100;
+  parameters.RandomForestPeriod = 100;
+  parameters.RandomForestLocalIteration = 40;
+  parameters.RandomForestTreeCount = 10;
+  parameters.RandomForestMaxDepth = 6;
+  parameters.RandomForestMinSampleCount = 10;
+  parameters.RandomForestRegressionAccuracy = 0.01;
 }

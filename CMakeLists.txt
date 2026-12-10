@@ -119,6 +119,7 @@ globalizer_configure_python(GLOBALIZER_ABI_DEFINITIONS)   # Python_* + USE_PYTHO
 # OpenMP ищем ДО add_library: цель OpenMP::OpenMP_CXX должна существовать
 # к моменту target_link_libraries и попасть в экспорт вместе с флагами.
 find_package(OpenMP REQUIRED)
+find_package(OpenCV REQUIRED COMPONENTS core ml)
 
 # --- Цели --------------------------------------------------------------------
 globalizer_add_main_library()

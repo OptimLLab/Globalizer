@@ -18,6 +18,7 @@
 
 #include "MCOMethod.h"
 #include "MixedIntegerMethod.h"
+#include "RandomForestMethod.h"
 
 
 
@@ -34,6 +35,8 @@ IMethod* MethodFactory::CreateMethod(Task& _pTask, SearchData& _pData,
       pMethod = new Method_RSA(_pTask, _pData, _Calculation, _Evolvent);
   if (parameters.TypeMethod == MultiCriteriaMethod)
     pMethod = new MCOMethod(_pTask, _pData, _Calculation, _Evolvent);
+  if (parameters.TypeMethod == RandomForestMethod)
+    pMethod = new Method_RandomForest(_pTask, _pData, _Calculation, _Evolvent);
 
 
   return pMethod;

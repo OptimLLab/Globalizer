@@ -98,6 +98,7 @@ function(globalizer_link_main_library)
   # рантайм OpenMP, его обязан разрешить потребитель, поэтому зависимость
   # экспортируется.
   target_link_libraries(${GLOBALIZER_LIB_NAME} PUBLIC OpenMP::OpenMP_CXX)
+  target_link_libraries(${GLOBALIZER_LIB_NAME} PUBLIC opencv_core opencv_ml)
 
   # Unix: библиотека загружает задачи через dlopen (ProblemManager) и использует потоки.
   # В glibc < 2.34 (CentOS/RHEL 8 - glibc 2.28) dlopen и pthread находятся в отдельных libdl и

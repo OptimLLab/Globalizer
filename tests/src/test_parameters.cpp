@@ -551,3 +551,22 @@ TEST_F(ParametersTest, reinit_is_deterministic)
   ASSERT_EQ(dim1, (int)p->Dimension);
   ASSERT_DOUBLE_EQ(r1, (double)p->r);
 }
+TEST_F(ParametersTest, random_forest_defaults)
+{
+  EXPECT_EQ(10, (int)p->RandomForestTreeCount);
+  EXPECT_EQ(6, (int)p->RandomForestMaxDepth);
+  EXPECT_EQ(10, (int)p->RandomForestMinSampleCount);
+  EXPECT_DOUBLE_EQ(0.01, (double)p->RandomForestRegressionAccuracy);
+}
+
+TEST_F(ParametersTest, parse_random_forest_options)
+{
+  ReInit({ "app", "-tm", "RandomForestMethod", "-rft", "7", "-rfd", "3",
+    "-rfms", "4", "-rfra", "0.02", "-lmE", "0.00005" });
+  EXPECT_EQ(RandomForestMethod, (ETypeMethod)p->TypeMethod);
+  EXPECT_EQ(7, (int)p->RandomForestTreeCount);
+  EXPECT_EQ(3, (int)p->RandomForestMaxDepth);
+  EXPECT_EQ(4, (int)p->RandomForestMinSampleCount);
+  EXPECT_DOUBLE_EQ(0.02, (double)p->RandomForestRegressionAccuracy);
+  EXPECT_DOUBLE_EQ(0.00005, (double)p->LocalVerificationEpsilon);
+}

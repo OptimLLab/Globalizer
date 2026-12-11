@@ -28,6 +28,7 @@ except ImportError:                          # scipy не обязателен
 
 GLOBAL_FUNCTIONS = ["differential_evolution", "dual_annealing", "shgo", "direct",
                     "basinhopping", "minimize"]
+RNG_FUNCTIONS = ("differential_evolution", "dual_annealing", "basinhopping")
 
 
 def rastrigin(x, a=10.0):
@@ -74,16 +75,21 @@ class TestScipySignatures(unittest.TestCase):
     """Любой вызов, корректный для scipy, должен быть корректен и здесь."""
 
     def check(self, ours, theirs):
+        positional = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+        keyword = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
         p_ours = inspect.signature(ours).parameters
+        pos_theirs = []
         for name, p in inspect.signature(theirs).parameters.items():
             self.assertIn(name, p_ours, f"{ours.__name__}: no parameter '{name}'")
             q = p_ours[name]
-            if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD):
-                self.assertIn(q.kind, (q.POSITIONAL_ONLY, q.POSITIONAL_OR_KEYWORD),
-                              f"{ours.__name__}: '{name}' must be positional")
-        pos_theirs = [n for n, p in inspect.signature(theirs).parameters.items()
-                      if p.kind == p.POSITIONAL_OR_KEYWORD]
-        pos_ours = [n for n, p in p_ours.items() if p.kind == p.POSITIONAL_OR_KEYWORD]
+            if p.kind in keyword:
+                self.assertIn(q.kind, keyword, f"{ours.__name__}: '{name}' must be accepted by keyword")
+            if p.kind in positional:
+                # До SciPy 1.15 позиционный параметр rng назывался seed.
+                if name == "seed" and theirs.__name__ in RNG_FUNCTIONS and q.kind == q.KEYWORD_ONLY:
+                    name = "rng"
+                pos_theirs.append(name)
+        pos_ours = [p.name for p in p_ours.values() if p.kind in positional]
         self.assertEqual(pos_ours[:len(pos_theirs)], pos_theirs,
                          f"{ours.__name__}: positional order differs from scipy")
 
@@ -99,6 +105,14 @@ class TestScipySignatures(unittest.TestCase):
 
 
 class TestGlobalFunctions(unittest.TestCase):
+    def test_seed_and_rng_keywords(self):
+        for name in RNG_FUNCTIONS:
+            for keyword in ("seed", "rng"):
+                with self.subTest(name=name, keyword=keyword):
+                    res = call(name, shifted_sphere, [(-1, 1)] * 2, **{keyword: 17})
+                    self.assertTrue(res.success, res.message)
+                    self.assertLess(res.fun, 1e-6)
+
     def test_result_fields(self):
         for name in GLOBAL_FUNCTIONS:
             with self.subTest(name=name):

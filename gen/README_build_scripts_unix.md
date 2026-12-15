@@ -1,79 +1,72 @@
-# Globalizer — скрипты сборки для Linux и macOS
+# Globalizer: сборка под Linux и macOS
 
-POSIX-аналоги Windows-bat-файлов. Один скрипт работает и на Linux, и на macOS:
-ОС определяется автоматически через `uname`.
+Скрипты лежат в `gen/`, работают на обеих ОС (платформа определяется по `uname`).
+Генератор выбирается автоматически: Ninja, если установлен, иначе Unix Makefiles;
+на macOS с `--xcode` — Xcode. Каталог сборки в конце открывается через `open`
+(macOS) или `xdg-open` (Linux); если xdg-open нет, просто печатается путь.
 
-## Файлы
-
-| Скрипт | Аналог bat | Назначение |
-|---|---|---|
-| `build_test_and_open.sh` | `BuildTestAndOpenVS.bat` | Полный цикл: сабмодули → conda-окружение → pip → конфигурация → сборка всего → модульные тесты → интеграционные тесты → открыть каталог сборки |
-| `configure_no_mp_no_mpi.sh` | второй bat (`build_64_nmmp`) | Лёгкая конфигурация без Python/MP/MPI + открытие (без сборки и тестов) |
-
-## Чем отличается от Windows-версии (по необходимости платформы)
-
-- **Нет Visual Studio / vswhere.** Генератор выбирается автоматически:
-  `Ninja` (если установлен) → иначе `Unix Makefiles`. На macOS с ключом
-  `--xcode` используется генератор `Xcode`.
-- **«Открыть Visual Studio»** заменено на открытие каталога сборки штатным
-  средством: `open` (macOS) или `xdg-open` (Linux). С `--xcode` на macOS
-  открывается сгенерированный `.xcodeproj`.
-- **Python** берётся из `build_64/Globalizer_env/bin/python` (на Windows —
-  `...\python.exe`).
-- **Библиотеки задач**: `.so` (Linux) / `.dylib` (macOS) вместо `.dll`;
-  пути прокидываются через `LD_LIBRARY_PATH` и `DYLD_LIBRARY_PATH`.
-- **OneAPI/MPI не используются** — как и в v2 bat: `GLOBALIZER_USE_MP=OFF`,
-  `GLOBALIZER_USE_MPI=OFF`.
-- Набор CMake-опций идентичен bat-файлам 1:1 (те же цели и имена).
+- `build_test_and_open.sh` — полный цикл. Подтягивает сабмодули (рекурсивно),
+  создаёт conda-окружение с Python 3.12 в `build_64/Globalizer_env` (один раз,
+  дальше переиспользуется), ставит pip-зависимости из requirements проекта
+  и сабмодулей вместе с pybind11, конфигурирует CMake со всеми проектами
+  и тестами, собирает решение и Python-модуль, прогоняет модульные тесты
+  (`GLOBALIZER_tests`), затем интеграционные через ctest. Сборка идёт
+  в `build_64`, бинарники — в `_bin`. По умолчанию Release; в конце
+  открывается каталог сборки.
+  Аналог `BuildTestAndOpenVS`.
+- `configure_no_mp_no_mpi.sh` — только конфигурация без Python/MP/MPI и открытие. Сабмодули подтягиваются без `--recursive`. Не собирает
+  и не тестирует, пока не передан `--build` (сборка всегда Release).
+  Ключа `--clean` нет — для переконфигурации с нуля удалите `build_64_nmmp`.
+  Аналог `build_64_nmmp`.
 
 ## Требования
 
-- **Linux**: `g++` или `clang`, `cmake`, `git`, conda (Miniconda/Anaconda/Miniforge),
-  желательно `ninja`.
-- **macOS**: Xcode Command Line Tools (`xcode-select --install`), `cmake`,
-  `git`, conda. Установка через Homebrew: `brew install cmake ninja`.
+- g++ или clang; на macOS — Xcode Command Line Tools (`xcode-select --install`)
+- cmake, git
+- ninja — опционально
+- conda (Miniconda / Anaconda / Miniforge) — только для `build_test_and_open.sh`
 
-conda ищется в PATH и в типичных местах (`~/miniconda3`, `~/anaconda3`,
-`~/miniforge3`, `/opt/...`, `/opt/homebrew/anaconda3`).
+На macOS удобно ставить через Homebrew: `brew install cmake ninja`.
 
-## Запуск
+## Пример запуска
 
 ```bash
 chmod +x gen/build_test_and_open.sh gen/configure_no_mp_no_mpi.sh
 
-# полный цикл (Release), затем откроется каталог сборки
-./gen/build_test_and_open.sh
-
-# варианты
-./gen/build_test_and_open.sh --debug          # конфигурация Debug
-./gen/build_test_and_open.sh --notest          # только собрать
-./gen/build_test_and_open.sh --noopen          # не открывать каталог
-./gen/build_test_and_open.sh --clean           # очистить кэш CMake
-./gen/build_test_and_open.sh --jobs 8          # число потоков сборки
-./gen/build_test_and_open.sh --xcode           # (macOS) проект Xcode
-
-# лёгкая конфигурация без Python/MP/MPI
-./gen/configure_no_mp_no_mpi.sh
-./gen/configure_no_mp_no_mpi.sh --build        # ещё и собрать
+./gen/build_test_and_open.sh  
+./gen/configure_no_mp_no_mpi.sh  
 ```
 
-## Этапы `build_test_and_open.sh`
+Ключи `build_test_and_open.sh`:
 
-1. `git submodule update --init --recursive`
-2. conda-окружение `Globalizer_env` (Python 3.12) с запасными зеркалами
-   (default → conda-forge → yandex → aliyun → tsinghua)
-3. `pip install` зависимостей + `pybind11`, `numpy`; вычисление `pybind11_DIR`
-4. выбор тулчейна/генератора (Ninja / Unix Makefiles / Xcode)
-5. выбор cmake
-6. конфигурация всех проектов
-7. сборка всего + отдельно `PYDGlobalizer`
-8. модульные тесты (`GLOBALIZER_tests`), затем интеграционные (`ctest`,
-   при неудаче — прямой вызов `run_all_examples.py`)
-9. открытие каталога сборки (или `.xcodeproj` при `--xcode`)
+| Ключ | Описание |
+|------|----------|
+| `--debug` | конфигурация Debug (по умолчанию Release) |
+| `--clean` | очистить кэш CMake перед конфигурацией |
+| `--notest` | собрать без тестов |
+| `--noopen` | не открывать каталог сборки в конце |
+| `--jobs N` | число потоков сборки, по умолчанию — по числу ядер |
+| `--xcode` | macOS: генератор Xcode и открытие `.xcodeproj` |
 
-Коды выхода: `0` — успех; `1` — ошибка на любом этапе (с понятным сообщением).
+Ключи `configure_no_mp_no_mpi.sh`:
 
-## Примечание про тесты
+| Ключ | Описание |
+|------|----------|
+| `--build` | собрать после конфигурации (Release) |
+| `--noopen` | не открывать каталог сборки |
+| `--xcode` | macOS: генератор Xcode и открытие `.xcodeproj` |
+| `--jobs N` | потоки сборки при `--build`, по умолчанию — по числу ядер |
 
-Скрипты рассчитаны на пакет интеграционных тестов `integration_tests/` версии
-v4 и новее (там раннер корректно работает с кодировкой вывода под `ctest`).
+Оба скрипта возвращают `0` при успехе и `1` при ошибке.
+
+Например, отладочная сборка в 8 потоков без тестов:
+`./gen/build_test_and_open.sh --debug --jobs 8 --notest`
+
+## Примечания
+
+- conda ищется в PATH, затем в `~/miniconda3`, `~/anaconda3`, `~/miniforge3`,
+  `/opt/miniconda3`, `/opt/anaconda3`, `/opt/homebrew/anaconda3`,
+  `/usr/local/miniconda3`, `/usr/local/anaconda3`.
+- Чтобы пересоздать окружение `build_64/Globalizer_env`, удалите каталог.
+  При недоступности основных каналов conda скрипт пробует запасные зеркала.
+- Скрипты рассчитаны на пакет интеграционных тестов integration_tests/ версии v4 и новее (там раннер корректно работает с кодировкой вывода под ctest).

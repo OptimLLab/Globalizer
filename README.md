@@ -40,7 +40,7 @@ cmake ..
 cmake --build ../build --config Release
 ```
 
-# **Начать работать**
+# **Начало работы**
 
 Использование фреймворка Globalizer для минимизации функции Стронгина с тремя ограничениями.
 
@@ -112,7 +112,7 @@ int main(int argc, char* argv[])
 pip install globalizer
 ```
 
-Готовые колёса — для Windows x64 и Linux x86_64, Python 3.11–3.14 (без MPI, MPFR и CUDA).
+Готовые сборки — для Windows x64 и Linux x86_64, Python 3.11–3.14 (без MPI, MPFR и CUDA).
 Сборка и публикация пакета описаны в [docs/PUBLISHING_PYPI.md](docs/PUBLISHING_PYPI.md).
 
 ## Python: интерфейс, совместимый с scipy.optimize
@@ -165,16 +165,16 @@ for state in PYDGlobalizer.IterativeSolver(problem, params):   # одна ите
 - [Сегментация элементов кардиоцикла в односекундном участке ЭКГ](docs/examples/ECGSegmentation.md)
 - [Классификация сигналов ЭКГ по наличию\отсутствию кардиостимулятора](docs/examples/ECGPacemaker.md)
 - [Классификация сигналов ЭЭГ по наличию\отсутствию эпилептиформной активности](docs/examples/EEGClassification.md)
-- [Сегментация изображений, записанных с дрона, для распознования объектов на земле](docs/examples/AirObjectDetection.md)
+- [Сегментация изображений, записанных с дрона, для распознавания объектов на земле](docs/examples/AirObjectDetection.md)
 
 # **Структура проекта**
 
 Последняя стабильная версия Globalizer находится в [ветке main](https://github.com/OptimLLab/Globalizer/tree/main). 
 
-Репозиторий включает в себя следующие директории::
-- Пакет [globalizer](https://github.com/OptimLLab/Globalizer/tree/main/globalizer) содержит ядро фреймворка  в виде  классов на языке C++.
+Репозиторий включает в себя следующие директории:
+- Пакет [globalizer](https://github.com/OptimLLab/Globalizer/tree/main/globalizer) содержит ядро фреймворка в виде классов на языке C++.
 - Пакет [examples](https://github.com/OptimLLab/Globalizer/tree/main/examples) содержит примеры применения фреймворка для модельных задач.
-- Модульные тесты размещены в каталоге [test](https://github.com/OptimLLab/Globalizer/tree/main/tests).
+- Модульные тесты размещены в каталоге [tests](https://github.com/OptimLLab/Globalizer/tree/main/tests).
 - Исходные файлы документации находятся в каталоге [docs](https://github.com/OptimLLab/Globalizer/tree/main/docs).
 
 # **Документация**
@@ -183,4 +183,4 @@ for state in PYDGlobalizer.IterativeSolver(problem, params):   # одна ите
 
 # **Поддержка**
 
-Исследование проводится при поддержке : Работа выполнена при поддержке программы стратегического академического лидерства Приоритет 2030.
+Исследование проводится при поддержке программы стратегического академического лидерства Приоритет 2030.

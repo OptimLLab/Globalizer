@@ -245,6 +245,14 @@ void Solver::PrintResultToConsole()
 // ------------------------------------------------------------------------------------------------
 int Solver::CheckParameters()
 {
+#ifndef GLOBALIZER_HAS_OPENCV
+  if (parameters.TypeMethod == RandomForestMethod)
+  {
+    if (parameters.GetProcRank() == 0)
+      std::cerr << MethodFactory::RandomForestUnavailable << std::endl;
+    return 1;
+  }
+#endif
   double optimumValue;
   if (mProblem->GetOptimumValue(optimumValue) == IProblem::UNDEFINED &&
     parameters.StopCondition == OptimumValue)

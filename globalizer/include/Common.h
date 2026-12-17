@@ -98,7 +98,8 @@ enum ETypeMethod
   StandartMethod,
   IntegerMethod,
   RSAMethod,
-  MultiCriteriaMethod
+  MultiCriteriaMethod,
+  RandomForestMethod
 };
 
 enum ESeparableMethodType

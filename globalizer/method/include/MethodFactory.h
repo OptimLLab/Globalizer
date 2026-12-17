@@ -22,6 +22,9 @@
 class MethodFactory
 {
 public:
+  static constexpr const char* RandomForestUnavailable =
+    "RandomForestMethod is unavailable. Rebuild Globalizer with OpenCV (core and ml).";
+
   static IMethod* CreateMethod(Task& _pTask, SearchData& _pData,
     Calculation& _Calculation, IEvolvent& _Evolvent);
 };

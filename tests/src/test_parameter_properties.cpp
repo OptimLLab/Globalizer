@@ -1392,11 +1392,11 @@ TEST(Properties_TETypeMethod, is_ETypeMethod_FromString_empty_keeps_value)
   ASSERT_EQ(RSAMethod, (ETypeMethod)b);
 }
 
-///  код вне диапазона ("3") НЕ меняет значение
+///  код вне диапазона ("4") НЕ меняет значение
 TEST(Properties_TETypeMethod, is_ETypeMethod_FromString_out_of_range_code)
 {
   TETypeMethod<PropertiesTest> b(StandartMethod);
-  b = std::string("3");
+  b = std::string("5");
   ASSERT_EQ(StandartMethod, (ETypeMethod)b);
 }
 
@@ -1411,7 +1411,7 @@ TEST(Properties_TETypeMethod, is_ETypeMethod_FromString_case_sensitive)
 ///  round-trip: value -> string -> value для всех значений
 TEST(Properties_TETypeMethod, is_ETypeMethod_roundtrip)
 {
-  ETypeMethod values[] = { StandartMethod, IntegerMethod, RSAMethod };
+  ETypeMethod values[] = { StandartMethod, IntegerMethod, RSAMethod, MultiCriteriaMethod, RandomForestMethod };
   for (ETypeMethod v : values)
   {
     TETypeMethod<PropertiesTest> a(v);

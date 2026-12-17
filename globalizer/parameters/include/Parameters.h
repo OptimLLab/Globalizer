@@ -175,6 +175,18 @@ public:
   TDouble<Parameters> LocalVerificationEpsilon;
   /// Количество точек, параллельно вычисляемых локальным методом
   TInt<Parameters> LocalVerificationNumPoint;
+  /// Начальный период обучения леса в испытаниях
+  TInt<Parameters> RandomForestPeriod;
+  /// Число испытаний локального поиска из точки, выбранной лесом
+  TInt<Parameters> RandomForestLocalIteration;
+  /// Число деревьев в случайном лесе
+  TInt<Parameters> RandomForestTreeCount;
+  /// Максимальная глубина дерева
+  TInt<Parameters> RandomForestMaxDepth;
+  /// Минимальное число наблюдений для разбиения узла
+  TInt<Parameters> RandomForestMinSampleCount;
+  /// Точность регрессии OpenCV
+  TDouble<Parameters> RandomForestRegressionAccuracy;
   /// параметр смешивания в локально-глобальном алгоритме
   TInt<Parameters> LocalMix;
   /// степень локальной адаптации в локально-глобальном алгоритме

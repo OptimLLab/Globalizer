@@ -54,8 +54,13 @@ int main(int argc, char* argv[])
   ISolver* solver = new Solver(problem);
 
   // Решаем задачу
-  if (solver->Solve() != SYSTEM_OK)
-    throw EXCEPTION("Error: solver.Solve crash!!!");
+  const int status = solver->Solve();
+  if (status != SYSTEM_OK)
+  {
+    if (parameters.IsMPIInit())
+      MPI_Finalize();
+    return status;
+  }
 
   if (parameters.GetProcRank() == 0){
 #ifdef _GLOBALIZER_BENCHMARKS

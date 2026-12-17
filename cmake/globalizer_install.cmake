@@ -9,6 +9,12 @@
 function(globalizer_setup_install)
   include(GNUInstallDirs)
 
+  if(GLOBALIZER_HAS_OPENCV)
+    set(_opencv_dependency "find_dependency(OpenCV COMPONENTS core ml)\n")
+  else()
+    set(_exclude_forest PATTERN "RandomForest.h" EXCLUDE PATTERN "RandomForestMethod.h" EXCLUDE)
+  endif()
+
   # --- Публичные заголовки по модулям ---------------------------------------
   install(DIRECTORY
       ${GLOBALIZER_COMMON_SRC_DIR}/include/
@@ -21,7 +27,7 @@ function(globalizer_setup_install)
       ${GLOBALIZER_calculation_DIR}/include/
       ${GLOBALIZER_local_method_DIR}/include/
       DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-      FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+      FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp" ${_exclude_forest})
 
   # Если MPI выключен — ставим заглушку mpi.h.
   if(NOT GLOBALIZER_USE_MPI)
@@ -55,7 +61,7 @@ function(globalizer_setup_install)
           DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Globalizer)
 
   file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/GlobalizerConfig.cmake"
-"include(CMakeFindDependencyMacro)\nfind_dependency(OpenMP)\nif (NOT WIN32)\n  find_dependency(Threads)\nendif()\ninclude(\"\${CMAKE_CURRENT_LIST_DIR}/GlobalizerTargets.cmake\")\n")
+"include(CMakeFindDependencyMacro)\nfind_dependency(OpenMP)\n${_opencv_dependency}if (NOT WIN32)\n  find_dependency(Threads)\nendif()\ninclude(\"\${CMAKE_CURRENT_LIST_DIR}/GlobalizerTargets.cmake\")\n")
 
   install(FILES "${CMAKE_CURRENT_BINARY_DIR}/GlobalizerConfig.cmake"
           DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Globalizer)

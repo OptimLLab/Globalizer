@@ -119,6 +119,16 @@ globalizer_configure_python(GLOBALIZER_ABI_DEFINITIONS)   # Python_* + USE_PYTHO
 # OpenMP ищем ДО add_library: цель OpenMP::OpenMP_CXX должна существовать
 # к моменту target_link_libraries и попасть в экспорт вместе с флагами.
 find_package(OpenMP REQUIRED)
+find_package(OpenCV QUIET COMPONENTS core ml)
+if(OpenCV_FOUND AND TARGET opencv_core AND TARGET opencv_ml)
+  set(GLOBALIZER_HAS_OPENCV ON)
+else()
+  set(GLOBALIZER_HAS_OPENCV OFF)
+  message(STATUS "OpenCV core/ml not found. RandomForestMethod is disabled.")
+  list(REMOVE_ITEM ALL_SRC_FILES
+    ${GLOBALIZER_method_DIR}/src/RandomForest.cpp
+    ${GLOBALIZER_method_DIR}/src/RandomForestMethod.cpp)
+endif()
 
 # --- Цели --------------------------------------------------------------------
 globalizer_add_main_library()

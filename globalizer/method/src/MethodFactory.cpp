@@ -18,6 +18,9 @@
 
 #include "MCOMethod.h"
 #include "MixedIntegerMethod.h"
+#ifdef GLOBALIZER_HAS_OPENCV
+#include "RandomForestMethod.h"
+#endif
 
 
 
@@ -34,6 +37,14 @@ IMethod* MethodFactory::CreateMethod(Task& _pTask, SearchData& _pData,
       pMethod = new Method_RSA(_pTask, _pData, _Calculation, _Evolvent);
   if (parameters.TypeMethod == MultiCriteriaMethod)
     pMethod = new MCOMethod(_pTask, _pData, _Calculation, _Evolvent);
+  if (parameters.TypeMethod == RandomForestMethod)
+  {
+#ifdef GLOBALIZER_HAS_OPENCV
+    pMethod = new Method_RandomForest(_pTask, _pData, _Calculation, _Evolvent);
+#else
+    throw EXCEPTION(RandomForestUnavailable);
+#endif
+  }
 
 
   return pMethod;

@@ -1204,6 +1204,8 @@ void TETypeMethod<Owner>::operator = (std::string data)
       *this = RSAMethod;
   if (data == "MultiCriteriaMethod")
     *this = MultiCriteriaMethod;
+  if ((data == "RandomForestMethod") || (data == "4"))
+    *this = RandomForestMethod;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -1220,6 +1222,8 @@ TETypeMethod<Owner>::operator std::string()
       s = "RSAMethod";
   if (this->mValue == MultiCriteriaMethod)
     s = "MultiCriteriaMethod";
+  if (this->mValue == RandomForestMethod)
+    s = "RandomForestMethod";
   return s;
 }
 

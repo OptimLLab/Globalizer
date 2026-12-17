@@ -307,13 +307,12 @@ int main(int argc, char* argv[])
   Solver solver(problem);
 
   // Решаем задачу
-  if (solver.Solve() != SYSTEM_OK)
-    throw EXCEPTION("Error: solver.Solve crash!!!");
+  const int status = solver.Solve();
 
   if (parameters.IsMPIInit())
     MPI_Finalize();
 
-  return 0;
+  return status;
 }
 
 // - end of file ----------------------------------------------------------------------------------

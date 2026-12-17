@@ -15,7 +15,8 @@ REM    * Детект VS и всё остальное — без изменен�
 REM
 REM  Шаги:
 REM    [1/9] git submodule update --init --recursive
-REM    [2/9] conda-окружение Globalizer_env (Python) c запасными зеркалами
+REM    [2/9] окружение Globalizer_env: conda (в том числе не из PATH) c запасными
+REM          зеркалами или venv из установленного Python 3.11+ (gen\SetupPythonEnv.bat)
 REM    [3/9] pip install зависимостей (+ pybind11/numpy для Python-интерфейса)
 REM    [4/9] детект Visual Studio (vswhere) и выбор генератора
 REM    [5/9] детект подходящего cmake
@@ -85,23 +86,17 @@ if errorlevel 1 (
 REM ---------------------------------------------------------------------------
 echo.
 echo ========================================
-echo [2/9] Conda environment (Python %PY_VER%)
+echo [2/9] Python environment (conda or installed Python, %PY_VER% preferred)
 echo ========================================
-call :find_conda
-if errorlevel 1 ( set "FAIL_MSG=conda not found. Run from Anaconda Prompt or add condabin to PATH." & goto error )
-call conda init >nul 2>&1
-
-if exist "%PY_EXE%" (
-    echo [OK] Environment already exists - reusing it.
-) else (
-    for %%S in (default conda-forge yandex aliyun tsinghua) do (
-        if not exist "!PY_EXE!" call :create_env %%S
-    )
+REM gen\SetupPythonEnv.bat: готовое окружение; иначе conda (PATH, CONDA_EXE, стандартные папки
+REM установки); иначе установленный Python 3.11+ -> venv (GLOBALIZER_PYTHON - явный python.exe).
+set "GLOBALIZER_PY_VER=%PY_VER%"
+call "%~dp0SetupPythonEnv.bat" "%ENV_DIR%"
+if errorlevel 1 (
+    set "FAIL_MSG=No Python for the build: neither conda nor Python 3.11+ found (or set GLOBALIZER_PYTHON)."
+    goto error
 )
-if not exist "%PY_EXE%" ( set "FAIL_MSG=Failed to create conda environment from all channels." & goto error )
-
-call conda activate "%ENV_DIR%"
-if errorlevel 1 ( set "FAIL_MSG=conda activate failed." & goto error )
+set "ENV_DIR=%PY_ENV_DIR%"
 
 REM ---------------------------------------------------------------------------
 echo.
@@ -264,7 +259,7 @@ echo ========================================
 echo Solution : %BUILD_DIR%
 echo Binaries : %BIN_DIR%
 echo Env      : %ENV_DIR%
-echo Python   : conda activate "%ENV_DIR%"  ^&^&  python examples\Example_simple.py
+echo Python   : "%PY_EXE%" examples\Example_simple.py
 cd /d "%START_DIR%"
 endlocal
 exit /b 0
@@ -273,31 +268,6 @@ exit /b 0
 REM ===========================================================================
 REM  Вспомогательные подпрограммы
 REM ===========================================================================
-
-:find_conda
-where conda >nul 2>&1 && exit /b 0
-for %%P in ("%USERPROFILE%\miniconda3" "%USERPROFILE%\anaconda3" "%USERPROFILE%\miniforge3" "%LOCALAPPDATA%\miniconda3" "%ProgramData%\miniconda3" "%ProgramData%\anaconda3") do (
-    if exist "%%~P\condabin\conda.bat" (
-        set "PATH=%%~P\condabin;!PATH!"
-        exit /b 0
-    )
-)
-exit /b 1
-
-:create_env
-set "SRC=%~1"
-set "CH="
-if /i "%SRC%"=="default"     set "CH="
-if /i "%SRC%"=="conda-forge" set "CH=-c conda-forge"
-if /i "%SRC%"=="yandex"      set "CH=-c https://mirrors.yandex.ru/mirrors/anaconda/cloud/conda-forge/ -c https://mirrors.yandex.ru/mirrors/anaconda/pkgs/main/"
-if /i "%SRC%"=="aliyun"      set "CH=-c https://mirrors.aliyun.com/anaconda/pkgs/main/ -c https://mirrors.aliyun.com/anaconda/pkgs/free/"
-if /i "%SRC%"=="tsinghua"    set "CH=-c https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/main/ -c https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/free/"
-echo   [Attempt] conda env from source: %SRC%
-if exist "%ENV_DIR%" rmdir /s /q "%ENV_DIR%"
-call conda create -y -p "%ENV_DIR%" %CH% python=%PY_VER% pip
-if exist "%PY_EXE%" ( echo   [OK] created from %SRC% & exit /b 0 )
-echo   [FAILED] %SRC%
-exit /b 1
 
 :detect_vs
 set "VS_GENERATOR="
@@ -352,7 +322,8 @@ echo.
 echo Troubleshooting:
 echo  1. Rerun with /clean if the CMake generator changed.
 echo  2. Run from "x64 Native Tools Command Prompt" or Anaconda Prompt.
-echo  3. Check internet/firewall (conda + pip need network).
+echo  3. Check internet/firewall (conda + pip need network); without conda an installed
+echo     Python 3.11+ is used ^(or set GLOBALIZER_PYTHON=^<path to python.exe^>^).
 cd /d "%START_DIR%"
 pause
 endlocal

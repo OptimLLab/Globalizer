@@ -37,70 +37,23 @@ cd /d "%BUILD_DIR%"
 git submodule init
 git submodule update
 
-call conda init
-
 echo.
 echo ========================================
-echo [1/6] Creating a Conda Environment...
+echo [1-3/6] Python environment and packages (conda or installed Python)...
 echo ========================================
-
-if exist "%BUILD_DIR%\Globalizer_env\python.exe" (
-    echo [OK] Conda environment already exists: %BUILD_DIR%\Globalizer_env
-    goto env_ready
-)
-
-set "SOURCES[0]=default"
-set "SOURCES[1]=yandex"
-set "SOURCES[2]=aliyun"
-set "SOURCES[3]=tsinghua"
-set "SUCCESS=0"
-
-for /L %%I in (0,1,3) do (
-    if !SUCCESS! equ 0 (
-        set "CURRENT_SOURCE=!SOURCES[%%I]!"
-        call :create_env !CURRENT_SOURCE!
-        if !ERRORLEVEL! equ 0 (
-            set "SUCCESS=1"
-            echo [OK] Conda environment created successfully from !CURRENT_SOURCE!
-        )
-    )
-)
-
-if !SUCCESS! equ 0 (
-    echo.
-    echo [ERROR] Failed to create conda environment from all sources!
-    echo Please check your internet connection or try manual installation.
-    goto error
-)
-
-:env_ready
-echo.
-echo ========================================
-echo [2/6] Activating Conda Environment...
-echo ========================================
-REM Базовый каталог conda - до активации (нужен для поиска MS-MPI).
-set "CONDA_BASE="
-for /f "delims=" %%B in ('conda info --base 2^>nul') do set "CONDA_BASE=%%B"
-
-REM conda.exe не умеет activate без "conda init" в текущей оболочке, поэтому
-REM вызываем condabin\conda.bat напрямую.
-set "CONDA_CMD=conda"
-if defined CONDA_BASE if exist "%CONDA_BASE%\condabin\conda.bat" set "CONDA_CMD=%CONDA_BASE%\condabin\conda.bat"
-call "%CONDA_CMD%" activate "%BUILD_DIR%\Globalizer_env"
-if %errorlevel% neq 0 (
-    echo [ERROR] Failed to activate conda environment!
-    goto error
-)
-
-echo.
-echo ========================================
-echo [3/6] Installing Python packages...
-echo ========================================
+REM gen\SetupPythonEnv.bat: готовое окружение; иначе conda (PATH, CONDA_EXE, стандартные папки
+REM установки); иначе установленный Python 3.11+ -> venv (GLOBALIZER_PYTHON - явный python.exe).
 REM requirements.txt - Globalizer libraries; iOptProblemSimple - the problem built below (-DiOptProblemSimple_build=ON).
-call "%BUILD_DIR%\Globalizer_env\python.exe" -m pip install -r "%ROOT_DIR%\requirements.txt" -r "%ROOT_DIR%\third_party\Problems\Problems\iOptProblemSimple\requirements.txt"
-if %errorlevel% neq 0 (
-    echo [WARNING] Some packages may have failed to install. Continuing...
+call "%~dp0SetupPythonEnv.bat" "%BUILD_DIR%\Globalizer_env" "%ROOT_DIR%\requirements.txt" "%ROOT_DIR%\third_party\Problems\Problems\iOptProblemSimple\requirements.txt"
+if errorlevel 1 (
+    echo [ERROR] No Python for the build - see the messages above.
+    goto error
 )
+echo [OK] Python %PY_VERSION%: %PY_EXE% ^(%PY_ENV_KIND%^)
+
+REM Базовый каталог conda (если conda найдена) - для MS-MPI из пакета msmpi.
+set "CONDA_BASE="
+if defined PY_CONDA_BAT for %%B in ("%PY_CONDA_BAT%\..\..") do set "CONDA_BASE=%%~fB"
 
 echo.
 echo ========================================
@@ -180,8 +133,8 @@ call cmake -S "%ROOT_DIR%" -B "%BUILD_DIR%" -G "%GENERATOR%" ^
   -Dstronginc3_build=ON ^
   -DrastriginC1_build=ON ^
   -DiOptProblemSimple_build=ON ^
-  -DPython_EXECUTABLE="%BUILD_DIR%\Globalizer_env\python.exe" ^
-  -DPython_ROOT_DIR="%BUILD_DIR%\Globalizer_env" ^
+  -DPython_EXECUTABLE="%PY_EXE%" ^
+  -DPython_ROOT_DIR="%PY_ENV_DIR%" ^
   -DPython_FIND_STRATEGY=LOCATION
 
 if %errorlevel% neq 0 goto error
@@ -203,56 +156,13 @@ echo.
 echo ========================================
 echo  BUILD SUCCEEDED
 echo  Binaries: %ROOT_DIR%\_bin
-echo  Примеры используют python312.dll - перед запуском добавьте в PATH:
-echo    set "PATH=%BUILD_DIR%\Globalizer_env;%%PATH%%"
+echo  Примеры используют DLL Python %PY_VERSION% - перед запуском добавьте в PATH:
+echo    set "PATH=%PY_BASE_DIR%;%%PATH%%"
 echo ========================================
 cd /d "%START_DIR%"
 exit /b 0
 
-REM ========================================
-REM FUNCTION: create_env
-REM ========================================
-:create_env
-setlocal enabledelayedexpansion
-set "SOURCE=%~1"
 
-echo.
-echo [Attempt] Creating environment from source: !SOURCE!
-
-if "!SOURCE!"=="default" (
-    echo   Using: Default conda channels
-    call conda create -p "%BUILD_DIR%\Globalizer_env" python=3.12 -y
-) else if "!SOURCE!"=="yandex" (
-    echo   Using: Yandex mirrors
-    call conda create -p "%BUILD_DIR%\Globalizer_env" ^
-      -c https://mirrors.yandex.ru/mirrors/anaconda/cloud/conda-forge/ ^
-      -c https://mirrors.yandex.ru/mirrors/anaconda/pkgs/main/ ^
-      python=3.12 -y
-) else if "!SOURCE!"=="aliyun" (
-    echo   Using: Aliyun mirrors
-    call conda create -p "%BUILD_DIR%\Globalizer_env" ^
-      -c https://mirrors.aliyun.com/anaconda/pkgs/main/ ^
-      -c https://mirrors.aliyun.com/anaconda/pkgs/free/ ^
-      python=3.12 -y
-) else if "!SOURCE!"=="tsinghua" (
-    echo   Using: Tsinghua mirrors
-    call conda create -p "%BUILD_DIR%\Globalizer_env" ^
-      -c https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/main/ ^
-      -c https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/free/ ^
-      python=3.12 -y
-)
-
-if !errorlevel! equ 0 (
-    echo   [OK] Environment created successfully
-    endlocal & exit /b 0
-) else (
-    echo   [FAILED] Could not create environment from !SOURCE!
-    endlocal & exit /b 1
-)
-
-REM ========================================
-REM ERROR HANDLER
-REM ========================================
 :error
 echo.
 echo ========================================
@@ -262,7 +172,8 @@ echo ========================================
 echo.
 echo Troubleshooting:
 echo  1. Check GCC_DIR (folder with gcc.exe, g++.exe, ninja.exe)
-echo  2. Check your internet connection (conda / pip)
+echo  2. Check your internet connection (conda / pip); without conda an installed Python 3.11+
+echo     is used ^(or set GLOBALIZER_PYTHON=^<path to python.exe^>^)
 echo  3. For MPI install MS-MPI SDK or run: conda install msmpi
 echo  4. Delete build_gcc_64\CMakeCache.txt and retry
 echo.

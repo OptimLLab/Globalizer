@@ -71,31 +71,19 @@ if errorlevel 1 (
 
 echo.
 echo ========================================
-echo [2/7] Conda environment (Python %PY_VER%)
+echo [2/7] Python environment (conda or installed Python, %PY_VER% preferred)
 echo ========================================
-call :find_conda
+REM gen\SetupPythonEnv.bat: готовое окружение; иначе conda (PATH, CONDA_EXE, стандартные папки
+REM установки); иначе установленный Python 3.11+ -> venv (GLOBALIZER_PYTHON - явный python.exe).
+set "GLOBALIZER_PY_VER=%PY_VER%"
+call "%~dp0SetupPythonEnv.bat" "%ENV_DIR%"
 if errorlevel 1 (
-    set "FAIL_MSG=conda not found. Run from Anaconda Prompt or add condabin to PATH."
+    set "FAIL_MSG=No Python for the build: neither conda nor Python 3.11+ found (or set GLOBALIZER_PYTHON)."
     goto error
 )
-
-if exist "%PY_EXE%" goto env_exists
-for %%S in (conda-forge yandex tsinghua aliyun) do (
-    if not exist "!PY_EXE!" call :create_env %%S
-)
-goto env_check
-:env_exists
-echo [OK] Environment already exists - reusing it.
-:env_check
-if not exist "%PY_EXE%" (
-    set "FAIL_MSG=Failed to create conda environment from all channels."
-    goto error
-)
-
-"%PY_EXE%" -c "import sys; v='%%d.%%d' %% sys.version_info[:2]; print('Python', sys.version.split()[0]); sys.exit(0 if v=='%PY_VER%' else 1)"
-if errorlevel 1 (
-    set "FAIL_MSG=Environment has a different Python than %PY_VER%."
-    goto error
+set "ENV_DIR=%PY_ENV_DIR%"
+if not "%PY_VERSION%"=="%PY_VER%" (
+    echo [WARNING] Python %PY_VERSION% ^(not %PY_VER%^): the module is built for Python %PY_VERSION%.
 )
 
 echo.
@@ -217,38 +205,16 @@ echo ========================================
 echo DONE
 echo ========================================
 echo Run with:
-echo   conda activate "%ENV_DIR%"
+echo   set "PATH=%PY_BASE_DIR%;%%PATH%%"
 echo   cd /d "%ROOT_DIR%"
-echo   python examples\example_optimize_interface.py
-echo   python examples\example_tuning_interface.py
+echo   "%PY_EXE%" examples\example_optimize_interface.py
+echo   "%PY_EXE%" examples\example_tuning_interface.py
 echo Example_simple.py / Example_SVC_2D.py additionally need:
-echo   pip install -r requirements.txt -r third_party\Problems\Problems\iOptProblemSimple\requirements.txt
+echo   "%PY_EXE%" -m pip install -r requirements.txt -r third_party\Problems\Problems\iOptProblemSimple\requirements.txt
 echo Python C++ module name: %PY_MODULE%
 cd /d "%START_DIR%"
 endlocal
 exit /b 0
-
-:find_conda
-where conda >nul 2>&1 && exit /b 0
-for %%P in ("%USERPROFILE%\miniconda3" "%USERPROFILE%\anaconda3" "%USERPROFILE%\miniforge3" "%LOCALAPPDATA%\miniconda3" "%ProgramData%\miniconda3" "%ProgramData%\anaconda3") do (
-    if exist "%%~P\condabin\conda.bat" (
-        set "PATH=%%~P\condabin;!PATH!"
-        exit /b 0
-    )
-)
-exit /b 1
-
-:create_env
-set "SRC=%~1"
-set "CH="
-if /i "%SRC%"=="conda-forge" set "CH=-c conda-forge"
-if /i "%SRC%"=="yandex" set "CH=-c https://mirrors.yandex.ru/mirrors/anaconda/cloud/conda-forge/"
-if /i "%SRC%"=="tsinghua" set "CH=-c https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/conda-forge/"
-if /i "%SRC%"=="aliyun" set "CH=-c https://mirrors.aliyun.com/anaconda/cloud/conda-forge/"
-if exist "%ENV_DIR%" rmdir /s /q "%ENV_DIR%"
-call conda create -y -p "%ENV_DIR%" --override-channels %CH% python=%PY_VER% pip
-if exist "%PY_EXE%" exit /b 0
-exit /b 1
 
 :error
 echo.

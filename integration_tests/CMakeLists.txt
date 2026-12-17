@@ -113,6 +113,16 @@ else()
   set(GLOBALIZER_PY python)
 endif()
 
+if (TARGET GlobalizerMCOMain)
+  foreach(_task IN ITEMS 89 bnh)
+    add_test(NAME mco_${_task}
+      COMMAND ${GLOBALIZER_PY} ${CMAKE_CURRENT_SOURCE_DIR}/test_mco_examples.py
+              $<TARGET_FILE:GlobalizerMCOMain> ${_task})
+    set_tests_properties(mco_${_task} PROPERTIES TIMEOUT 120 LABELS mco)
+    list(APPEND _integration_tests mco_${_task})
+  endforeach()
+endif()
+
 set(GLOBALIZER_RUNNER "${CMAKE_CURRENT_SOURCE_DIR}/run_all_examples.py")
 
 add_test(NAME examples_cpp
